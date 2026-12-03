@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>樹林焚化廠翻牌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --paper:light-dark(#fbf9f4,#24262a);--card:light-dark(#ffffff,#2f3237);--ln:light-dark(#3b3b3b,#e9e5dc);
+  --ink:light-dark(#2f2f2f,#f1eee7);--mut:light-dark(#77746d,#b5b1a8);
+  --red:#f0643c;--grn:#b5dcb0;--blu:#a9d3ee;--teal:#3a9a7c;--tape:light-dark(rgb(240 222 160/.75),rgb(200 180 110/.5));
+  --hand:"Huninn","Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif;
+  --r1:15px 19px 16px 18px/18px 15px 19px 16px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 var(--hand);overflow-x:clip;min-height:100vh;background:var(--paper)}
+main{max-width:460px;margin:0 auto;padding:6px 14px 30px}
+.scene{display:block;width:100%;height:auto}
+.scene .ln{stroke:var(--ln)}
+h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:center;letter-spacing:.04em}h1 span{display:inline-block}h1 span:nth-child(4),h1 span:nth-child(5){color:var(--teal)}h1 span:nth-child(10){color:var(--red)}
+.tag{display:table;margin:10px auto 4px;background:var(--red);color:#fff;border:2px solid var(--ln);border-radius:6px 9px 7px 8px;padding:3px 12px;font-size:16px;transform:rotate(-1.5deg)}
+.sub{margin:6px 0 14px;color:var(--mut);font-size:15px;text-align:center}
+.house{position:relative;border:2.5px solid var(--ln);border-radius:var(--r1);padding:16px 12px 14px;background:var(--card)}
+.house::before,.house::after{content:"";position:absolute;top:-11px;width:70px;height:22px;background:var(--tape)}
+.house::before{left:18px;transform:rotate(-5deg)}.house::after{right:18px;transform:rotate(4deg)}
+.score{display:flex;justify-content:center;gap:18px;font-size:17px;margin:0 0 10px}
+.score b{font:400 26px/1 var(--hand);color:var(--red);margin:0 3px;font-variant-numeric:tabular-nums}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:0 0 12px}
+.strip span{aspect-ratio:1;display:grid;place-items:center;border-radius:48% 52% 50% 50%/52% 48% 52% 48%;font:400 clamp(15px,4.4vw,21px)/1 var(--hand);
+  color:light-dark(#cfcac0,#5b5e64);border:2px dashed light-dark(#d8d3c8,#4a4d53);transition:background .3s,color .3s}
+.strip span.got{background:var(--f);color:#fff;border:2px solid var(--ln)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;perspective:900px}
+.card{all:unset;cursor:pointer;aspect-ratio:4/5;position:relative;border-radius:var(--r1);-webkit-tap-highlight-color:transparent}
+.card:nth-child(3n) .in{rotate:.8deg}.card:nth-child(4n+1) .in{rotate:-.7deg}
+.card:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
+.in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.card.up .in,.card.ok .in{transform:rotateY(180deg)}
+.back,.face{position:absolute;inset:0;border-radius:var(--r1);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden;border:2.5px solid var(--ln)}
+.back{background:var(--grn)}
+.back img{width:82%;height:88%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.face{transform:rotateY(180deg);background:#fff;color:#2f2f2f}
+.face b{font:400 clamp(28px,9vw,46px)/1 var(--hand)}
+.card.ok .face{background:linear-gradient(var(--c),var(--c)),#fff}
+.face .st{position:absolute;right:1px;bottom:1px;width:26px;height:26px;opacity:0;transform:scale(0);transition:.35s cubic-bezier(.3,1.7,.5,1)}
+.card.ok .face .st{opacity:1;transform:none}
+.card.ok{cursor:default}
+.card.bad .face{animation:shake .35s}
+@keyframes shake{25%{translate:-5px 0}50%{translate:5px 0}75%{translate:-3px 0}}
+.ctrl{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;min-height:48px;border:2.5px solid var(--ln);border-radius:12px 16px 13px 15px/15px 12px 16px 13px;font:400 18px var(--hand);cursor:pointer;background:var(--card);color:var(--ink)}
+.btn.main{background:var(--red);color:#fff}
+.btn:active{translate:1px 2px}
+.btn:focus-visible{outline:3px dashed var(--teal);outline-offset:3px}
+.best{margin:14px 0 0;text-align:center;color:var(--mut);font-size:15px}
+.win{position:fixed;inset:0;display:none;place-items:center;background:rgb(30 30 30/.45);padding:20px;z-index:5}
+.win.on{display:grid}
+.pop{position:relative;background:#fbf9f4;color:#2f2f2f;border:2.5px solid #3b3b3b;border-radius:var(--r1);padding:22px 20px;max-width:330px;width:100%;text-align:center;animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+.pop::before{content:"";position:absolute;top:-12px;left:50%;margin-left:-40px;width:80px;height:24px;background:rgb(240 222 160/.85);transform:rotate(-3deg)}
+@keyframes pop{from{transform:scale(.7) rotate(-4deg);opacity:0}}
+.pop .pl{width:104px;height:auto;display:block;margin:0 auto 6px}
+.pop h2{font:400 28px/1.2 var(--hand);margin:0 0 2px}
+.pop .nm{font:400 20px/1.4 var(--hand);color:var(--red);margin:2px 0 8px}
+.pop p{margin:4px 0}
+.pop .btn{margin-top:14px;width:100%;border-color:#3b3b3b}
+.pt{position:fixed;width:11px;height:14px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;border:1.5px solid #3b3b3b;pointer-events:none;z-index:8;animation:fall var(--t,1.4s) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+/* bomb */
+.face.bm{background:var(--red);border-color:var(--ln)}
+.face.bm img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;border-radius:12px 15px 13px 14px}
+.face.bm .bi{position:absolute;top:2px;left:2px;width:24px;height:24px}
+.boom{position:fixed;inset:0;display:none;z-index:6;overflow:hidden;cursor:pointer;background:#2f2f2f}
+.boom.on{display:block}
+.boom.out{opacity:0;transform:scale(.94);transition:opacity .35s,transform .35s}
+.stage{position:absolute;inset:-24px}
+.boom.shk .stage{animation:shk .8s}
+#bimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;transform-origin:0 0}
+.lines{position:absolute;inset:-25%;background:repeating-conic-gradient(rgb(35 35 35/.8) 0 1.3deg,transparent 1.3deg 7.5deg);
+  -webkit-mask:radial-gradient(circle,transparent 34%,#000 72%);mask:radial-gradient(circle,transparent 34%,#000 72%);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.bang{position:absolute;z-index:2;left:50%;bottom:6vh;width:min(84vw,360px);aspect-ratio:1.25;translate:-50% 0;display:grid;place-items:center;rotate:-6deg}
+.bang svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bang b{position:relative;font:900 clamp(66px,21vw,108px)/1 "Huninn",var(--hand);color:#fff;-webkit-text-stroke:5px #3b3b3b;paint-order:stroke fill;text-shadow:4px 5px 0 #3b3b3b}
+.boom.on .bang{animation:bang .4s cubic-bezier(.2,1.7,.4,1)}
+.boom.p2 .bang{animation:pulse .3s ease-out}
+@keyframes bang{0%{scale:.1}60%{scale:1.2}100%{scale:1}}
+@keyframes pulse{0%{scale:1}35%{scale:1.14}100%{scale:1}}
+.boom::after{content:"";position:absolute;z-index:3;inset:0;background:#fff;opacity:0;pointer-events:none}
+.boom.on::after{animation:flash .2s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.card.fuse .in{animation:fuse .07s linear infinite}
+@keyframes fuse{0%{translate:-2px 1px}50%{translate:2px -1px}100%{translate:-1px -1px}}
+.smoke{position:absolute;z-index:1;border-radius:50%;background:#ece7dc;border:2.5px solid #3b3b3b;pointer-events:none;animation:smoke 1.9s ease-out forwards}
+@keyframes smoke{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.7) translateY(-34px);opacity:0}}
+.shard{position:fixed;width:10px;height:8px;border:2px solid #3b3b3b;border-radius:2px 5px 1px 4px;pointer-events:none;z-index:8;animation:shard .7s cubic-bezier(.3,0,.8,1) forwards}
+@keyframes shard{0%{transform:translate(0,-18px) rotate(0)}30%{transform:translate(calc(var(--dx)*.3),-30px) rotate(120deg)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@keyframes shk{8%{translate:-14px 6px}16%{translate:13px -8px}24%{translate:-12px -5px}32%{translate:11px 7px}42%{translate:-8px 3px}52%{translate:9px -4px}62%{translate:-6px 2px}74%{translate:4px -2px}88%{translate:-2px 1px}}
+@media(prefers-reduced-motion:reduce){.in,.strip span,.face .st{transition:none}.card.bad .face,.pop,.sway,.lines,.bang,.boom::after,.boom.shk .stage,.card.fuse .in,.smoke,.shard{animation:none!important}.pt{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+  </defs>
+  <symbol id="fl" viewBox="-13 -13 26 26">
+    <g filter="url(#rough)" stroke="#3b3b3b" stroke-width="1.6" stroke-linejoin="round">
+      <g fill="currentColor"><ellipse cy="-6" rx="4.4" ry="5.6"/><ellipse cy="-6" rx="4.4" ry="5.6" transform="rotate(72)"/><ellipse cy="-6" rx="4.4" ry="5.6" transform="rotate(144)"/><ellipse cy="-6" rx="4.4" ry="5.6" transform="rotate(216)"/><ellipse cy="-6" rx="4.4" ry="5.6" transform="rotate(288)"/></g>
+      <circle r="3.4" fill="#f6d36b"/>
+    </g>
+  </symbol>
+  <symbol id="bomb" viewBox="0 0 24 24"><g filter="url(#rough)" stroke="#3b3b3b" stroke-width="1.5"><circle cx="10.5" cy="14" r="7.5" fill="#3b3b3b"/><path d="M15.5 8.5l2.5-3" fill="none" stroke-width="2"/><path d="M19.5 3.5l1.5-1.5M20.5 5.5h2M18.5 2v-1.5" stroke="#f6c445" stroke-linecap="round"/></g><circle cx="8" cy="11.5" r="1.8" fill="#fff" opacity=".6"/></symbol>
+</svg>
+<main>
+  <svg class="scene" viewBox="0 0 440 118" aria-hidden="true">
+    <g filter="url(#rough)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <g class="ln" fill="none"><path d="M22 30l-8-4M30 22l-2-9M40 26l7-6M18 40h-9"/></g>
+      <circle class="ln" cx="32" cy="36" r="9" fill="#f6c445"/>
+      <path class="ln" d="M342 30c0-8 10-10 14-5 2-7 14-7 15 1 7-1 10 8 3 10h-30c-4 0-5-6-2-6z" fill="#fff"/>
+      <path class="ln" d="M-4 120V84c40-20 90-26 140-14s96 8 150-2 110-4 158 8V120Z" fill="#b5dcb0"/>
+      <path class="ln" d="M-4 120v-14c70-12 150-6 230 2s150 0 218-6V120Z" fill="#9ccf96"/>
+      <g class="sway"><path class="ln" d="M70 98V78" fill="none"/><path class="ln" d="M70 80c-14 2-20-10-12-18-4-12 12-18 18-8 10-2 14 10 6 16 2 8-4 12-12 10z" fill="#3a9a7c"/></g>
+      <g class="sway" style="animation-delay:-1.5s"><path class="ln" d="M104 100V86" fill="none"/><path class="ln" d="M104 88c-10 1-14-7-8-12-2-9 9-12 12-5 8-1 9 7 4 11 0 5-3 7-8 6z" fill="#5fb38e"/></g>
+      <g class="sway" style="animation-delay:-2.3s"><path class="ln" d="M352 96V74" fill="none"/><path class="ln" d="M352 76c-15 2-22-11-13-19-4-13 13-20 20-9 11-2 15 11 7 17 2 9-5 13-14 11z" fill="#3a9a7c"/></g>
+      <g class="sway" style="animation-delay:-.8s"><path class="ln" d="M392 100V86" fill="none"/><path class="ln" d="M392 88c-10 1-14-7-8-12-2-9 9-12 12-5 8-1 9 7 4 11 0 5-3 7-8 6z" fill="#5fb38e"/></g>
+      <path class="ln" d="M140 104l4-8 3 8M300 102l3-7 3 7M40 108l3-7 3 7M410 110l3-6 3 6" fill="none"/>
+    </g>
+    <image href="plant.png" x="180" y="4" width="82" height="98"/>
+    <use href="#fl" x="128" y="88" width="16" height="16" style="color:#e57f9f"/>
+    <use href="#fl" x="284" y="92" width="14" height="14" style="color:#4f9fd4"/>
+    <use href="#fl" x="316" y="98" width="16" height="16" style="color:#f0643c"/>
+    <use href="#fl" x="18" y="98" width="14" height="14" style="color:#efb42f"/>
+  </svg>
+  <h1 aria-label="新北市樹林垃圾焚化廠"><span style="rotate:-4deg;translate:0 0px">新</span><span style="rotate:3deg;translate:0 -3px">北</span><span style="rotate:-2deg;translate:0 1px">市</span><span style="rotate:4deg;translate:0 -2px">樹</span><span style="rotate:-3deg;translate:0 2px">林</span><span style="rotate:2deg;translate:0 -1px">垃</span><span style="rotate:-4deg;translate:0 0px">圾</span><span style="rotate:3deg;translate:0 -3px">焚</span><span style="rotate:-2deg;translate:0 2px">化</span><span style="rotate:4deg;translate:0 -1px">廠</span></h1>
+  <div class="tag">翻出好運氣，翻不出就繼續努力！</div>
+  <p class="sub">把一樣的字配成一對，就會開出一朵小花</p>
+  <div class="house">
+    <div class="score"><span>翻了<b id="mv">0</b>次</span><span>開了<b id="pr">0/10</b>朵花</span></div>
+    <div class="strip" id="strip" aria-label="已配對的字"></div>
+    <div class="board" id="board"></div>
+    <div class="ctrl">
+      <button class="btn main" id="again" type="button">重新洗牌</button>
+      <button class="btn" id="snd" type="button" aria-pressed="true">音效：開</button>
+    </div>
+  </div>
+  <p class="best" id="best">還沒有最佳紀錄</p>
+</main>
+<div class="boom" id="boom" aria-live="assertive">
+  <div class="stage"><img id="bimg" src="f1.jpg" alt="炸彈照片"><div class="lines"></div></div>
+  <div class="bang"><svg viewBox="-100 -100 200 200" aria-hidden="true"><g filter="url(#rough)" stroke="#3b3b3b" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M0-95L12-38 52-80 33-26 92-46 42-6 98 20 38 22 70 72 18 40 6 98-8 42-48 84-30 28-92 50-42 6-96-22-38-18-68-70-16-36Z" fill="#f0643c"/>
+    <path d="M0-60L9-25 34-50 22-15 58-26 26 0 60 16 24 14 44 46 10 26 2 62-6 26-30 52-18 16-58 30-26 2-60-14-24-12-42-44-10-24Z" fill="#f6c445"/>
+  </g></svg><b>碰！</b></div>
+</div>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div class="pop">
+    <img class="pl" src="plant.png" alt="">
+    <h2 id="wt">花全部開好了！</h2>
+    <div class="nm">新北市樹林垃圾焚化廠</div>
+    <p id="wr"></p>
+    <p id="wb" style="color:#f0643c"></p>
+    <button class="btn main" id="again2" type="button">再玩一次</button>
+  </div>
+</div>
+<script>
+{
+const WORD=[...'新北市樹林垃圾焚化廠'];
+const FL=['#f0643c','#4f9fd4','#3a9a7c','#efb42f','#e57f9f','#7fbf5e','#f08a3e','#6bb8d6','#b48ad1','#4fae94'];
+const COL=FL.map(c=>c+'2b');
+const $=id=>document.getElementById(id);
+const board=$('board'),strip=$('strip');
+let deck=[],open=[],lock=false,moves=0,pairs=0,bombs=0,soundOn=true,ac=null,master=null,unlocked=false;
+
+/* ---------- sound: Web Audio, louder and more distinct ---------- */
+function silentWav(){ // tiny silent WAV, played in a loop so iPhone plays sound even on silent mode
+  const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function ctx(){
+  if(!ac){try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
+    master=ac.createGain();master.gain.value=1;master.connect(comp).connect(ac.destination);
+  }catch(e){ac=null}}
+  if(!unlocked){unlocked=true;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{const a=new Audio(silentWav());a.loop=true;a.volume=.01;a.play().catch(()=>{})}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+  return ac}
+function tone(f,dur,{type='sine',vol=.4,delay=0,to=0,vib=0}={}){
+  const a=soundOn&&ctx();if(!a)return;
+  const t=a.currentTime+.01+delay,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur*.9);
+  if(vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=vib;lg.gain.value=f*.06;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+dur+.05)}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.setValueAtTime(vol,t+dur*.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+const bell=(f,d,vol=.45)=>{tone(f,.5,{vol,delay:d});tone(f*2,.35,{vol:vol*.35,delay:d});tone(f*3,.2,{type:'triangle',vol:vol*.15,delay:d})};
+const sfx={
+  flip(){tone(700,.09,{type:'triangle',vol:.5,to:1500});tone(1800,.04,{vol:.2,delay:.02})},          // 啵！
+  match(){bell(988,0);bell(1319,.12);bell(1976,.24,.35)},                                              // 叮叮噹～
+  miss(){tone(420,.32,{type:'triangle',vol:.5,to:180,vib:14});tone(210,.3,{type:'square',vol:.08,to:110})}, // 噗嗚～
+  boom(){const a=soundOn&&ctx();if(!a)return {wait:.35,deb:Array.from({length:14},()=>.15+Math.random()*1.5)};                                                        // 咻～碰！！轟隆隆
+    const sr=a.sampleRate,T=a.currentTime+.01;
+    const noise=(sec,curve)=>{const n=Math.floor(sr*sec),buf=a.createBuffer(1,n,sr),d=buf.getChannelData(0);
+      for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,curve);const s=a.createBufferSource();s.buffer=buf;return s};
+    const drive=a.createGain();drive.gain.value=1;const shaper=a.createWaveShaper(),k=new Float32Array(2048);
+    for(let i=0;i<2048;i++){const x=i/1024-1;k[i]=Math.tanh(x*9)}shaper.curve=k;shaper.oversample='4x';drive.connect(shaper).connect(master);
+    const hit=(t,sec,type,f0,f1,fall,vol,curve,dist)=>{const s=noise(sec,curve),f=a.createBiquadFilter(),g=a.createGain();
+      f.type=type;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+fall);
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+sec);
+      s.connect(f).connect(g).connect(dist?drive:master);s.start(t);s.stop(t+sec+.05)};
+    const osc=(t,type,f0,f1,fall,sec,vol,dist)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;
+      o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+fall);
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+sec);
+      o.connect(g).connect(dist?drive:master);o.start(t);o.stop(t+sec+.05)};
+    osc(T,'triangle',2300,280,.34,.36,.45,false);osc(T,'sine',2310,285,.34,.36,.2,false);   // 卡通「咻～」往下掉
+    hit(T,.34,'highpass',5000,0,0,.12,0,false);
+    const t=T+.34;
+    hit(t,.09,'lowpass',12000,0,0,3.5,.4,true);                         // 爆破瞬間「碰」
+    osc(t,'sine',240,42,.32,.7,2.2,true);                               // 胸口重擊（手機喇叭聽得到的中低頻）
+    osc(t,'triangle',180,55,.45,.8,1,true);
+    hit(t,1.3,'lowpass',4000,160,.5,2.6,1.8,true);                      // 爆炸火球
+    hit(t+.02,2.8,'lowpass',500,55,2,1.4,2.2,false);                    // 轟隆隆餘音
+    hit(t+.12,.5,'bandpass',900,300,.4,1.2,2,true);                     // 回彈第二響
+    const deb=[];for(let i=0;i<18;i++){const o=.15+Math.random()*1.5;deb.push(o);const dt=t+o;hit(dt,.04+Math.random()*.06,'bandpass',1500+Math.random()*4500,0,0,.3+Math.random()*.45,1,false)} // 碎片落地
+    const lat=a.outputLatency||a.baseLatency||0;return {wait:.35+lat,deb};
+  },
+  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>bell(f,i*.13,.4));tone(1568,.9,{vol:.3,delay:.95})}
+};
+
+/* ---------- best score (moves only) ---------- */
+const KEY='shulin-flip-best3';
+function getBest(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function setBest(m){try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}}
+function showBest(){const b=getBest();$('best').textContent=b?`最佳紀錄：${b} 次就全部配完`:'還沒有最佳紀錄'}
+
+/* ---------- game ---------- */
+const BOMBS=['b1.jpg','b2.jpg','b3.jpg','b4.jpg','b5.jpg'];
+BOMBS.forEach(b=>{const i=new Image();i.src=b.replace(/^b/,'f')});   // 先載好全螢幕照片，爆炸時不會延遲
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const label=(k,shown)=>!shown?`第 ${k+1} 張牌，蓋著`:deck[k].b?`第 ${k+1} 張牌：炸彈`:`第 ${k+1} 張牌：${deck[k].c}`;
+function cardHTML(d,k){
+  const face=d.b?`<div class="face bm"><img src="${d.b}" alt=""><svg class="bi"><use href="#bomb"/></svg></div>`
+    :`<div class="face"><b>${d.c}</b><svg class="st" style="color:${FL[d.i]}"><use href="#fl"/></svg></div>`;
+  return `<button class="card" type="button" data-k="${k}" style="--c:${d.b?'#ff6b5a':COL[d.i]}" aria-label="${label(k)}"><div class="in"><div class="back"><img src="plant.png" alt="" draggable="false"></div>${face}</div></button>`}
+function start(){
+  moves=0;pairs=0;bombs=0;open=[];lock=false;
+  deck=shuffle([...WORD.flatMap((c,i)=>[{c,i},{c,i}]),...BOMBS.map(b=>({b}))]);
+  board.innerHTML=deck.map(cardHTML).join('');
+  strip.innerHTML=WORD.map((c,i)=>`<span style="--f:${FL[i]}">${c}</span>`).join('');
+  $('win').classList.remove('on');$('boom').classList.remove('on');upd();showBest();
+}
+function petals(x,y,n,spread,cols){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<n;i++){const p=document.createElement('i');p.className='pt';const ang=Math.random()*Math.PI*2,d=spread*(.4+Math.random()*.6);
+    p.style.cssText=`left:${x-6}px;top:${y-8}px;background:${cols[i%cols.length]};--dx:${Math.cos(ang)*d}px;--dy:${Math.sin(ang)*d+spread*.5}px;--r:${Math.random()*540-270}deg;--t:${1.1+Math.random()*.7}s`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),2000)}}
+function upd(){$('mv').textContent=moves;$('pr').textContent=pairs+'/10'}
+function close(x){x.classList.remove('up','bad');x.setAttribute('aria-label',label(+x.dataset.k))}
+let boomT=null,boomEl=null;
+function endBoom(){
+  if(!boomEl)return;clearTimeout(boomT);
+  $('boom').classList.remove('on','p2','out','shk');document.querySelectorAll('#boom .smoke').forEach(x=>x.remove());document.body.classList.remove('shake');boomEl.classList.remove('fuse');
+  close(boomEl);open.forEach(close);open=[];boomEl=null;lock=false}
+function smoke(bm){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const ref=bm.querySelector('.bang');
+  for(let i=0;i<9;i++){const d=document.createElement('i'),sz=90+Math.random()*110,side=i%3;
+    const x=side===0?-sz*.4:side===1?innerWidth-sz*.6:Math.random()*innerWidth-sz/2,y=side===2?innerHeight-sz*.6:innerHeight*(.45+Math.random()*.5)-sz/2;
+    d.className='smoke';d.style.cssText=`width:${sz}px;height:${sz}px;left:${x}px;top:${y}px;animation-delay:${Math.random()*.25}s`;
+    bm.insertBefore(d,ref)}}
+function shard(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const p=document.createElement('i');p.className='shard';
+  p.style.cssText=`left:${8+Math.random()*84}vw;top:${30+Math.random()*40}vh;background:${['#3b3b3b','#f0643c','#f6c445','#8a6a48'][Math.floor(Math.random()*4)]};--dx:${(Math.random()-.5)*80}px;--dy:${120+Math.random()*140}px;--r:${Math.random()*600-300}deg`;
+  document.body.appendChild(p);setTimeout(()=>p.remove(),800)}
+function explode(el){
+  lock=true;boomEl=el;bombs++;upd();
+  $('bimg').src=deck[+el.dataset.k].b.replace(/^b/,'f');
+  el.classList.add('fuse');                               // 1.「咻～」：牌翻開、在抖
+  const {wait,deb}=sfx.boom(),ms=wait*1000;
+  setTimeout(()=>{                                        // 2.「碰」：照片突然全螢幕
+    if(boomEl!==el)return;
+    el.classList.remove('fuse');
+    const bm=$('boom'),img=$('bimg'),r=el.getBoundingClientRect(),W=innerWidth+48,H=innerHeight+48;
+    bm.classList.remove('p2','out','shk');bm.classList.add('on');
+    try{img.animate([{transform:`translate(${r.left+24}px,${r.top+24}px) scale(${r.width/W},${r.height/H})`},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}
+    void bm.offsetWidth;bm.classList.add('shk');
+    petals(innerWidth/2,innerHeight/2,26,Math.max(innerWidth,innerHeight)*.45,['#3b3b3b','#f0643c','#f6c445','#fff']);
+    smoke(bm);
+    setTimeout(()=>{if(boomEl===el){void bm.offsetWidth;bm.classList.add('p2')}},120);
+    deb.forEach(o=>setTimeout(()=>{if(boomEl===el)shard()},o*1000));   // 3. 轟隆隆＋碎片
+    setTimeout(()=>{if(boomEl===el)bm.classList.add('out')},2050);
+    boomT=setTimeout(endBoom,2400)},ms);
+}
+function flip(el){
+  const k=+el.dataset.k;
+  if(lock||el.classList.contains('up')||el.classList.contains('ok'))return;
+  el.classList.add('up');el.setAttribute('aria-label',label(k,1));if(!deck[k].b)sfx.flip();
+  if(deck[k].b){explode(el);return}
+  open.push(el);
+  if(open.length<2)return;
+  moves++;upd();const [a,b]=open;open=[];lock=true;
+  if(deck[+a.dataset.k].c===deck[+b.dataset.k].c){
+    setTimeout(()=>{a.classList.add('ok');b.classList.add('ok');sfx.match();pairs++;
+      strip.children[deck[+a.dataset.k].i].classList.add('got');upd();lock=false;
+      const fc=FL[deck[+a.dataset.k].i];[a,b].forEach(x=>{const r=x.getBoundingClientRect();petals(r.left+r.width/2,r.top+r.height/2,6,56,[fc])});
+      if(pairs===10)finish()},300);
+  }else{
+    setTimeout(()=>{a.classList.add('bad');b.classList.add('bad');sfx.miss()},420);
+    setTimeout(()=>{close(a);close(b);lock=false},1000);
+  }
+}
+function finish(){
+  const b=getBest(),nb=!b||moves<b;
+  if(nb)setBest(moves);
+  $('wr').textContent=`總共翻了 ${moves} 次`;
+  $('wb').textContent=nb?'新紀錄！':`最佳紀錄是 ${b} 次`;
+  setTimeout(()=>{sfx.win();$('win').classList.add('on');$('again2').focus();for(let w=0;w<3;w++)setTimeout(()=>petals(innerWidth/2,innerHeight*.35,22,innerWidth*.5,FL),w*350)},650);
+  showBest();
+}
+board.addEventListener('click',e=>{const el=e.target.closest('.card');if(el){ctx();flip(el)}});
+$('boom').addEventListener('click',()=>{if($('boom').classList.contains('on'))endBoom()});
+$('again').addEventListener('click',()=>{ctx();sfx.flip();endBoom();start()});
+$('again2').addEventListener('click',()=>{ctx();start()});
+$('snd').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='音效：'+(soundOn?'開':'關');e.currentTarget.setAttribute('aria-pressed',soundOn);if(soundOn){ctx();sfx.match()}});
+start();
+}
+</script>
+</body>
+</html>
