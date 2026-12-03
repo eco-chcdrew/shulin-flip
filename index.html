@@ -48,8 +48,8 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
 .card.ok{cursor:default}
 .card.bad .face{animation:shake .35s}
 @keyframes shake{25%{translate:-5px 0}50%{translate:5px 0}75%{translate:-3px 0}}
-.ctrl{display:flex;gap:10px;margin-top:16px}
-.btn{flex:1;min-height:48px;border:2.5px solid var(--ln);border-radius:12px 16px 13px 15px/15px 12px 16px 13px;font:400 18px var(--hand);cursor:pointer;background:var(--card);color:var(--ink)}
+.ctrl{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;min-height:48px;padding:0 6px;white-space:nowrap;border:2.5px solid var(--ln);border-radius:12px 16px 13px 15px/15px 12px 16px 13px;font:400 18px var(--hand);cursor:pointer;background:var(--card);color:var(--ink)}
 .btn.main{background:var(--red);color:#fff}
 .btn:active{translate:1px 2px}
 .btn:focus-visible{outline:3px dashed var(--teal);outline-offset:3px}
@@ -142,6 +142,7 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
     <div class="board" id="board"></div>
     <div class="ctrl">
       <button class="btn main" id="again" type="button">重新洗牌</button>
+      <button class="btn" id="mus" type="button" aria-pressed="true">音樂：開</button>
       <button class="btn" id="snd" type="button" aria-pressed="true">音效：開</button>
     </div>
   </div>
@@ -228,6 +229,53 @@ const sfx={
   win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>bell(f,i*.13,.4));tone(1568,.9,{vol:.3,delay:.95})}
 };
 
+/* ---------- 背景音樂：過年鑼鼓＋笛子小調（原創旋律，五聲音階） ---------- */
+const BPM=132,EI=60/BPM/2;                       // 一個八分音符的秒數
+const NOTE={"5,":69,"6,":71,"1":74,"2":76,"3":78,"5":81,"6":83,"1'":86,"2'":88};
+const MEL=["5 5 6 1' 6 5 3 5","6 - 5 3 2 - - -","3 3 5 6 5 3 2 3","1 - 2 3 5 - - -",
+           "1' 1' 6 1' 6 5 3 5","6 6 5 3 2 3 5 -","3 5 2 3 1 2 6, 1","5, - 6, 1 1 - - -"].map(b=>b.split(' '));
+const BASS=[50,45,50,45,47,45,43,50];
+let musicOn=true,mBus=null,mTimer=null,mNext=0,mStep=0,noiseBuf=null;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function nb(a){if(!noiseBuf){const n=a.sampleRate*2;noiseBuf=a.createBuffer(1,n,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return noiseBuf}
+function env(a,t,peak,att,dec){const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);g.connect(mBus);return g}
+function osc(a,type,f,t,dur,out,f2){const o=a.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);o.connect(out);o.start(t);o.stop(t+dur+.05);return o}
+function noiseHit(a,t,type,freq,peak,dec){const s=a.createBufferSource();s.buffer=nb(a);const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;s.connect(f).connect(env(a,t,peak,.003,dec));s.start(t,Math.random());s.stop(t+dec+.05)}
+const inst={
+  flute(a,t,m,len){                              // 笛子：三角波＋微顫音＋進音小滑音
+    const f=mf(m),g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.025);g.gain.setValueAtTime(.2,t+len*.85);g.gain.linearRampToValueAtTime(0,t+len);
+    g.connect(lp).connect(mBus);
+    const o=a.createOscillator(),o2=a.createOscillator(),g2=a.createGain();o.type='triangle';o2.type='sine';g2.gain.value=.25;
+    o.frequency.setValueAtTime(f*.985,t);o.frequency.linearRampToValueAtTime(f,t+.05);o2.frequency.setValueAtTime(f*2,t);
+    if(len>EI*1.5){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.006,t+.2);l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+len+.05)}
+    o.connect(g);o2.connect(g2).connect(g);o.start(t);o2.start(t);o.stop(t+len+.05);o2.stop(t+len+.05)},
+  pluck(a,t,m){osc(a,'triangle',mf(m),t,.3,env(a,t,.2,.005,.28))},          // 琵琶感低音
+  drum(a,t,v=1){osc(a,'sine',150,t,.32,env(a,t,.55*v,.004,.3),48);noiseHit(a,t,'lowpass',380,.25*v,.08)},   // 大鼓
+  cym(a,t,v=1){noiseHit(a,t,'highpass',6500,.09*v,.13);noiseHit(a,t,'bandpass',3200,.05*v,.09)},          // 鈸
+  block(a,t){osc(a,'triangle',980,t,.06,env(a,t,.08,.002,.05))},            // 木魚
+  gong(a,t){[176,241,293,368,455].forEach((f,i)=>osc(a,'sine',f,t,2.4,env(a,t,.1/(i*.6+1),.01,2.2-i*.25),f*.99));noiseHit(a,t,'bandpass',2400,.05,.6)},   // 大鑼
+  tang(a,t){osc(a,'triangle',820,t,.4,env(a,t,.12,.004,.38),1040);osc(a,'sine',1340,t,.3,env(a,t,.04,.004,.28))}  // 小鑼「噹↗」
+};
+function scheduleStep(a,t,step){
+  const bar=Math.floor(step/8)%8,s=step%8,tok=MEL[bar][s];
+  if(tok!=='-'){let n=1;while(s+n<8&&MEL[bar][s+n]==='-')n++;inst.flute(a,t,NOTE[tok],n*EI*.96)}
+  if(s%2===0)inst.pluck(a,t,BASS[bar]+(s%4===2?7:0)-12+12);
+  if([0,3,4,6].includes(s))inst.drum(a,t,s===0?1.1:.8);
+  if(s===2||s===6)inst.cym(a,t);
+  if(s%2===1)inst.block(a,t);
+  if(s===0&&(bar===0||bar===4))inst.gong(a,t);
+  if(s===7&&(bar===3||bar===7))inst.tang(a,t);
+}
+function tickMusic(){const a=ac;if(!a)return;while(mNext<a.currentTime+.25){scheduleStep(a,mNext,mStep);mNext+=EI;mStep=(mStep+1)%64}}
+function startMusic(){
+  if(!musicOn||mTimer||document.hidden)return;const a=ctx();if(!a)return;
+  if(!mBus){mBus=a.createGain();mBus.gain.value=.38;mBus.connect(master)}
+  mNext=a.currentTime+.08;mTimer=setInterval(tickMusic,40);tickMusic()}
+function stopMusic(){clearInterval(mTimer);mTimer=null}
+function duck(sec){if(!mBus||!ac)return;const t=ac.currentTime;mBus.gain.cancelScheduledValues(t);mBus.gain.setTargetAtTime(0,t,.015);mBus.gain.setTargetAtTime(.38,t+sec,.4)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(ac)startMusic()});
+
 /* ---------- best score (moves only) ---------- */
 const KEY='shulin-flip-best3';
 function getBest(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -280,7 +328,7 @@ function explode(el){
     if(boomEl!==el)return;
     el.classList.remove('fuse');
     const bm=$('boom'),img=$('bimg'),r=el.getBoundingClientRect(),W=innerWidth+48,H=innerHeight+48;
-    bm.classList.remove('p2','out','shk');bm.classList.add('on');
+    bm.classList.remove('p2','out','shk');bm.classList.add('on');duck(2.3);
     try{img.animate([{transform:`translate(${r.left+24}px,${r.top+24}px) scale(${r.width/W},${r.height/H})`},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}
     void bm.offsetWidth;bm.classList.add('shk');
     petals(innerWidth/2,innerHeight/2,26,Math.max(innerWidth,innerHeight)*.45,['#3b3b3b','#f0643c','#f6c445','#fff']);
@@ -311,7 +359,9 @@ function flip(el){
 function finish(){
   setTimeout(()=>{sfx.win();$('win').classList.add('on');$('again2').focus();for(let w=0;w<3;w++)setTimeout(()=>petals(innerWidth/2,innerHeight*.35,22,innerWidth*.5,FL),w*350)},650);
 }
-board.addEventListener('click',e=>{const el=e.target.closest('.card');if(el){ctx();flip(el)}});
+board.addEventListener('click',e=>{const el=e.target.closest('.card');if(el){ctx();startMusic();flip(el)}});
+document.addEventListener('pointerdown',()=>{ctx();startMusic()},{once:true});
+$('mus').addEventListener('click',e=>{musicOn=!musicOn;e.currentTarget.textContent='音樂：'+(musicOn?'開':'關');e.currentTarget.setAttribute('aria-pressed',musicOn);if(musicOn)startMusic();else stopMusic()});
 $('boom').addEventListener('click',()=>{if($('boom').classList.contains('on'))endBoom()});
 $('again').addEventListener('click',()=>{ctx();sfx.flip();endBoom();start()});
 $('again2').addEventListener('click',()=>{ctx();start()});
