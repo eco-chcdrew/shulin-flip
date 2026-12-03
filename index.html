@@ -22,7 +22,7 @@ main{max-width:460px;margin:0 auto;padding:6px 14px 30px}
 h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:center;letter-spacing:.04em}h1 span{display:inline-block}h1 span:nth-child(4),h1 span:nth-child(5){color:var(--teal)}h1 span:nth-child(10){color:var(--red)}
 .tag{display:table;margin:10px auto 4px;background:var(--red);color:#fff;border:2px solid var(--ln);border-radius:6px 9px 7px 8px;padding:3px 12px;font-size:16px;transform:rotate(-1.5deg)}
 .sub{margin:6px 0 14px;color:var(--mut);font-size:15px;text-align:center}
-.house{position:relative;border:2.5px solid var(--ln);border-radius:var(--r1);padding:16px 12px 14px;background:var(--card)}
+.house{position:relative;border:2.5px solid var(--ln);border-radius:var(--r1);padding:20px 12px 14px;background:var(--card)}
 .house::before,.house::after{content:"";position:absolute;top:-11px;width:70px;height:22px;background:var(--tape)}
 .house::before{left:18px;transform:rotate(-5deg)}.house::after{right:18px;transform:rotate(4deg)}
 .score{display:flex;justify-content:center;gap:18px;font-size:17px;margin:0 0 10px}
@@ -138,7 +138,6 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
   <div class="tag">翻出好運氣，翻不出就繼續努力！</div>
   <p class="sub">把一樣的字配成一對，就會開出一朵小花</p>
   <div class="house">
-    <div class="score"><span>翻了<b id="mv">0</b>次</span><span>開了<b id="pr">0/10</b>朵花</span></div>
     <div class="strip" id="strip" aria-label="已配對的字"></div>
     <div class="board" id="board"></div>
     <div class="ctrl">
@@ -258,7 +257,7 @@ function petals(x,y,n,spread,cols){if(matchMedia('(prefers-reduced-motion: reduc
   for(let i=0;i<n;i++){const p=document.createElement('i');p.className='pt';const ang=Math.random()*Math.PI*2,d=spread*(.4+Math.random()*.6);
     p.style.cssText=`left:${x-6}px;top:${y-8}px;background:${cols[i%cols.length]};--dx:${Math.cos(ang)*d}px;--dy:${Math.sin(ang)*d+spread*.5}px;--r:${Math.random()*540-270}deg;--t:${1.1+Math.random()*.7}s`;
     document.body.appendChild(p);setTimeout(()=>p.remove(),2000)}}
-function upd(){$('mv').textContent=moves;$('pr').textContent=pairs+'/10'}
+function upd(){}
 function close(x){x.classList.remove('up','bad');x.setAttribute('aria-label',label(+x.dataset.k))}
 let boomT=null,boomEl=null;
 function endBoom(){
