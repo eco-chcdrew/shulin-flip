@@ -145,7 +145,6 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
       <button class="btn" id="snd" type="button" aria-pressed="true">音效：開</button>
     </div>
   </div>
-  <p class="best" id="best">還沒有最佳紀錄</p>
 </main>
 <div class="boom" id="boom" aria-live="assertive">
   <div class="stage"><img id="bimg" src="f1.jpg" alt="炸彈照片"><div class="lines"></div></div>
@@ -159,8 +158,6 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
     <img class="pl" src="plant.png" alt="">
     <h2 id="wt">花全部開好了！</h2>
     <div class="nm">新北市樹林垃圾焚化廠</div>
-    <p id="wr"></p>
-    <p id="wb" style="color:#f0643c"></p>
     <button class="btn main" id="again2" type="button">再玩一次</button>
   </div>
 </div>
@@ -235,7 +232,7 @@ const sfx={
 const KEY='shulin-flip-best3';
 function getBest(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function setBest(m){try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}}
-function showBest(){const b=getBest();$('best').textContent=b?`最佳紀錄：${b} 次就全部配完`:'還沒有最佳紀錄'}
+function showBest(){}
 
 /* ---------- game ---------- */
 const BOMBS=['b1.jpg','b2.jpg','b3.jpg','b4.jpg','b5.jpg'];
@@ -312,12 +309,7 @@ function flip(el){
   }
 }
 function finish(){
-  const b=getBest(),nb=!b||moves<b;
-  if(nb)setBest(moves);
-  $('wr').textContent=`總共翻了 ${moves} 次`;
-  $('wb').textContent=nb?'新紀錄！':`最佳紀錄是 ${b} 次`;
   setTimeout(()=>{sfx.win();$('win').classList.add('on');$('again2').focus();for(let w=0;w<3;w++)setTimeout(()=>petals(innerWidth/2,innerHeight*.35,22,innerWidth*.5,FL),w*350)},650);
-  showBest();
 }
 board.addEventListener('click',e=>{const el=e.target.closest('.card');if(el){ctx();flip(el)}});
 $('boom').addEventListener('click',()=>{if($('boom').classList.contains('on'))endBoom()});
