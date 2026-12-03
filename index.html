@@ -229,23 +229,23 @@ const sfx={
   win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>bell(f,i*.13,.4));tone(1568,.9,{vol:.3,delay:.95})}
 };
 
-/* ---------- 背景音樂：輕快木吉他（原創旋律，撥弦用 Karplus-Strong 合成） ---------- */
-const BPM=112,EI=60/BPM/2;                       // 一個八分音符的秒數
-const NOTE={"5,":69,"6,":71,"1":74,"2":76,"3":78,"5":81,"6":83,"1'":86,"2'":88};
-const MEL=["5 5 6 1' 6 5 3 5","6 - 5 3 2 - - -","3 3 5 6 5 3 2 3","1 - 2 3 5 - - -",
-           "1' 1' 6 1' 6 5 3 5","6 6 5 3 2 3 5 -","3 5 2 3 1 2 6, 1","5, - 6, 1 1 - - -"].map(b=>b.split(' '));
-const CH={D:[50,57,62,66],A:[45,52,57,61,64],Bm:[47,54,59,62,66],G:[43,47,50,55,59,67]};
-const PROG=[["D","D"],["A","A"],["D","D"],["A","A"],["D","D"],["Bm","Bm"],["G","A"],["D","D"]];   // 每小節前後半
-const STRUM={0:'D',2:'D',3:'U',5:'U',6:'D',7:'U'};                                                     // 民謠刷法：下 下上 上下上
+/* ---------- 背景音樂：木吉他輕音樂（原創，指彈分解和弦，撥弦用 Karplus-Strong 合成） ---------- */
+const BPM=84,EI=60/BPM/2;                        // 一個八分音符的秒數
+const CH={Cmaj7:[48,52,55,59,64],Am7:[45,52,55,60,64],Fmaj7:[41,48,53,57,64],G6:[43,47,50,55,59,64],
+          Em7:[40,47,50,55,59,62],Gsus4:[43,50,55,60,62],G:[43,47,50,55,59,62]};
+const PROG=[["Cmaj7","Cmaj7"],["Am7","Am7"],["Fmaj7","Fmaj7"],["G6","G6"],["Cmaj7","Cmaj7"],["Em7","Em7"],["Fmaj7","Fmaj7"],["Gsus4","G"]];
+const ARP=[0,2,3,4,1,3,2,4];                     // 指彈順序：低音、中、高…
+const MEL=[[76,0,0,0,74,0,72,0],[72,0,0,0,0,0,71,72],[76,0,0,0,77,0,76,0],[74,0,0,0,0,0,0,0],
+           [79,0,0,0,76,0,74,0],[74,0,71,0,0,0,72,74],[72,0,0,0,69,0,72,0],[74,0,0,0,0,0,0,0]];
 let musicOn=true,mBus=null,mTimer=null,mNext=0,mStep=0;
 const mf=m=>440*Math.pow(2,(m-69)/12),rigs=new WeakMap();
 function rig(a){                                 // 琴身共鳴＋空間殘響
   let r=rigs.get(a);if(r)return r;
   const inp=a.createGain(),body=a.createBiquadFilter(),air=a.createBiquadFilter(),dry=a.createGain(),wet=a.createGain(),rev=a.createConvolver();
   body.type='peaking';body.frequency.value=180;body.gain.value=4;body.Q.value=1.2;air.type='lowpass';air.frequency.value=6500;
-  const len=a.sampleRate*1.4,ir=a.createBuffer(2,len,a.sampleRate);
+  const len=a.sampleRate*2,ir=a.createBuffer(2,len,a.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
-  rev.buffer=ir;dry.gain.value=1;wet.gain.value=.22;
+  rev.buffer=ir;dry.gain.value=1;wet.gain.value=.32;
   inp.connect(body).connect(air);air.connect(dry).connect(mBus);air.connect(rev).connect(wet).connect(mBus);
   r={inp,bufs:new Map()};rigs.set(a,r);return r}
 function ks(a,m,bright){                         // 產生一條弦的撥弦聲（快取）
@@ -260,22 +260,19 @@ function pluck(a,t,m,vol,dur,bright){
   const R=rig(a),k=ks(a,m,bright),s=a.createBufferSource(),g=a.createGain();s.buffer=k.buf;s.playbackRate.value=k.rate;
   g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.8);g.gain.linearRampToValueAtTime(0,t+dur);
   s.connect(g).connect(R.inp);s.start(t);s.stop(t+dur+.02)}
-function strum(a,t,chord,dir){
-  const notes=CH[chord],list=dir==='D'?notes:notes.slice(-3).reverse(),gap=dir==='D'?.011:.008,vol=dir==='D'?.17:.11;
-  list.forEach((m,i)=>pluck(a,t+i*gap,m,vol*(dir==='D'&&i===0?1.15:1),EI*2.2,.55))}
 function scheduleStep(a,t,step){
-  const bar=Math.floor(step/8)%8,s=step%8,tok=MEL[bar][s];
-  if(tok!=='-'){let n=1;while(s+n<8&&MEL[bar][s+n]==='-')n++;pluck(a,t,NOTE[tok],.55,Math.max(n*EI,.5)+.25,.85)}
-  const dir=STRUM[s];if(dir)strum(a,t+(s===0?0:.004),PROG[bar][s<4?0:1],dir);
-  if(s===0)pluck(a,t,CH[PROG[bar][0]][0]-12+12,.2,EI*3,.4);
+  const bar=Math.floor(step/8)%8,s=step%8,v=CH[PROG[bar][s<4?0:1]],m=v[Math.min(ARP[s],v.length-1)];
+  const hum=(Math.random()-.5)*.012;                              // 一點點人味的時間誤差
+  pluck(a,t+hum,m,s===0||s===4?.24:.15,EI*3.2,s===0||s===4?.45:.6);
+  const mel=MEL[bar][s];if(mel){let n=1;while(s+n<8&&!MEL[bar][s+n])n++;pluck(a,t+.01,mel,.3,Math.min(n*EI+.4,2),.65)}
 }
 function tickMusic(){const a=ac;if(!a)return;while(mNext<a.currentTime+.3){scheduleStep(a,mNext,mStep);mNext+=EI;mStep=(mStep+1)%64}}
 function startMusic(){
   if(!musicOn||mTimer||document.hidden)return;const a=ctx();if(!a)return;
-  if(!mBus){mBus=a.createGain();mBus.gain.value=.5;mBus.connect(master)}
+  if(!mBus){mBus=a.createGain();mBus.gain.value=.55;mBus.connect(master)}
   mNext=a.currentTime+.1;mTimer=setInterval(tickMusic,40);tickMusic()}
 function stopMusic(){clearInterval(mTimer);mTimer=null}
-function duck(sec){if(!mBus||!ac)return;const t=ac.currentTime;mBus.gain.cancelScheduledValues(t);mBus.gain.setTargetAtTime(0,t,.015);mBus.gain.setTargetAtTime(.5,t+sec,.4)}
+function duck(sec){if(!mBus||!ac)return;const t=ac.currentTime;mBus.gain.cancelScheduledValues(t);mBus.gain.setTargetAtTime(0,t,.015);mBus.gain.setTargetAtTime(.55,t+sec,.6)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(ac)startMusic()});
 
 /* ---------- best score (moves only) ---------- */
