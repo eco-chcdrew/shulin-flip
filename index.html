@@ -229,50 +229,67 @@ const sfx={
   win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>bell(f,i*.13,.4));tone(1568,.9,{vol:.3,delay:.95})}
 };
 
-/* ---------- 背景音樂：木吉他輕音樂（原創，指彈分解和弦，撥弦用 Karplus-Strong 合成） ---------- */
-const BPM=84,EI=60/BPM/2;                        // 一個八分音符的秒數
-const CH={Cmaj7:[48,52,55,59,64],Am7:[45,52,55,60,64],Fmaj7:[41,48,53,57,64],G6:[43,47,50,55,59,64],
-          Em7:[40,47,50,55,59,62],Gsus4:[43,50,55,60,62],G:[43,47,50,55,59,62]};
-const PROG=[["Cmaj7","Cmaj7"],["Am7","Am7"],["Fmaj7","Fmaj7"],["G6","G6"],["Cmaj7","Cmaj7"],["Em7","Em7"],["Fmaj7","Fmaj7"],["Gsus4","G"]];
-const ARP=[0,2,3,4,1,3,2,4];                     // 指彈順序：低音、中、高…
-const MEL=[[76,0,0,0,74,0,72,0],[72,0,0,0,0,0,71,72],[76,0,0,0,77,0,76,0],[74,0,0,0,0,0,0,0],
-           [79,0,0,0,76,0,74,0],[74,0,71,0,0,0,72,74],[72,0,0,0,69,0,72,0],[74,0,0,0,0,0,0,0]];
+/* ---------- 背景音樂：刺激卡通追逐風（原創旋律：木琴主旋律、低音號 oom-pah、撥弦、鼓組、滑哨） ---------- */
+const BPM=168,EI=60/BPM/2;                       // 一個八分音符的秒數
+const MEL=[[69,72,76,72,69,72,76,77],[76,74,72,71,72,0,69,0],[65,69,72,69,65,69,72,74],[76,0,75,0,74,0,71,0],
+           [81,79,77,76,77,76,74,72],[74,72,71,69,71,72,74,76],[77,0,74,0,76,0,71,0],[69,71,72,74,76,77,78,80]];
+const ROOT=[[45,40],[45,40],[41,48],[40,47],[45,40],[45,40],[50,52],[45,40]];
+const STAB=[["Am","Am"],["Am","Am"],["F","F"],["E7","E7"],["Am","Am"],["Am","Am"],["Dm","E"],["Am","E7"]];
+const TRI={Am:[57,60,64],F:[57,60,65],E7:[56,59,62,64],Dm:[57,62,65],E:[56,59,64]};
 let musicOn=true,mBus=null,mTimer=null,mNext=0,mStep=0;
 const mf=m=>440*Math.pow(2,(m-69)/12),rigs=new WeakMap();
-function rig(a){                                 // 琴身共鳴＋空間殘響
+function rig(a){
   let r=rigs.get(a);if(r)return r;
-  const inp=a.createGain(),body=a.createBiquadFilter(),air=a.createBiquadFilter(),dry=a.createGain(),wet=a.createGain(),rev=a.createConvolver();
-  body.type='peaking';body.frequency.value=180;body.gain.value=4;body.Q.value=1.2;air.type='lowpass';air.frequency.value=6500;
-  const len=a.sampleRate*2,ir=a.createBuffer(2,len,a.sampleRate);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
-  rev.buffer=ir;dry.gain.value=1;wet.gain.value=.32;
-  inp.connect(body).connect(air);air.connect(dry).connect(mBus);air.connect(rev).connect(wet).connect(mBus);
-  r={inp,bufs:new Map()};rigs.set(a,r);return r}
-function ks(a,m,bright){                         // 產生一條弦的撥弦聲（快取）
-  const R=rig(a),key=m+'_'+bright;if(R.bufs.has(key))return R.bufs.get(key);
-  const sr=a.sampleRate,f=mf(m),N=Math.max(2,Math.floor(sr/f+.5)),len=Math.floor(sr*1.8),buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0);
-  const ring=new Float32Array(N);let lp=0;for(let i=0;i<N;i++){lp+=(Math.random()*2-1-lp)*bright;ring[i]=lp}
-  const decay=f>500?.9975:.9988;let idx=0;
-  for(let i=0;i<len;i++){const nx=(idx+1)%N;d[i]=ring[idx];ring[idx]=decay*.5*(ring[idx]+ring[nx]);idx=nx}
-  let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]/=pk||1;
-  const v={buf,rate:f/(sr/(N-.5))};R.bufs.set(key,v);return v}
-function pluck(a,t,m,vol,dur,bright){
-  const R=rig(a),k=ks(a,m,bright),s=a.createBufferSource(),g=a.createGain();s.buffer=k.buf;s.playbackRate.value=k.rate;
-  g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.8);g.gain.linearRampToValueAtTime(0,t+dur);
-  s.connect(g).connect(R.inp);s.start(t);s.stop(t+dur+.02)}
+  const inp=a.createGain(),dry=a.createGain(),wet=a.createGain(),rev=a.createConvolver();
+  const len=a.sampleRate*1.1,ir=a.createBuffer(2,len,a.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4)}
+  rev.buffer=ir;wet.gain.value=.14;inp.connect(dry).connect(mBus);inp.connect(rev).connect(wet).connect(mBus);
+  const n=a.sampleRate*2,nb=a.createBuffer(1,n,a.sampleRate),d=nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  r={inp,nb,bufs:new Map()};rigs.set(a,r);return r}
+function env(a,t,peak,att,dec){const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);g.connect(rig(a).inp);return g}
+function osc(a,type,f,t,dur,out,f2){const o=a.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.85);o.connect(out);o.start(t);o.stop(t+dur+.05);return o}
+function noiseHit(a,t,type,freq,peak,dec,q){const s=a.createBufferSource();s.buffer=rig(a).nb;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;s.connect(f).connect(env(a,t,peak,.002,dec));s.start(t,Math.random());s.stop(t+dec+.05)}
+function ks(a,m){                                // 撥弦（Karplus-Strong）
+  const R=rig(a);if(R.bufs.has(m))return R.bufs.get(m);
+  const sr=a.sampleRate,f=mf(m),N=Math.max(2,Math.floor(sr/f+.5)),len=Math.floor(sr*.6),buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  const ring=new Float32Array(N);for(let i=0;i<N;i++)ring[i]=Math.random()*2-1;let idx=0;
+  for(let i=0;i<len;i++){const nx=(idx+1)%N;d[i]=ring[idx];ring[idx]=.996*.5*(ring[idx]+ring[nx]);idx=nx}
+  let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));for(let i=0;i<len;i++)d[i]/=pk||1;
+  const v={buf,rate:f/(sr/(N-.5))};R.bufs.set(m,v);return v}
+const inst={
+  xylo(a,t,m,v=1){const f=mf(m);osc(a,'sine',f,t,.35,env(a,t,.42*v,.002,.32));osc(a,'sine',f*3.93,t,.08,env(a,t,.16*v,.001,.07));osc(a,'triangle',f*2,t,.12,env(a,t,.06*v,.001,.1))},   // 木琴
+  tuba(a,t,m){const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.connect(env(a,t,.5,.012,EI*1.1));osc(a,'square',mf(m),t,EI*1.2,lp);osc(a,'sine',mf(m),t,EI*1.2,env(a,t,.3,.01,EI*1.1))},  // 低音號
+  pizz(a,t,ch){TRI[ch].forEach((m,i)=>{const k=ks(a,m),s=a.createBufferSource(),g=a.createGain();s.buffer=k.buf;s.playbackRate.value=k.rate;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);s.connect(g).connect(rig(a).inp);s.start(t+i*.004);s.stop(t+.3)})},
+  kick(a,t){osc(a,'sine',130,t,.2,env(a,t,.6,.002,.18),45)},
+  snare(a,t,v=1){noiseHit(a,t,'bandpass',2200,.32*v,.1,.9);osc(a,'triangle',220,t,.07,env(a,t,.16*v,.002,.06),170)},
+  hat(a,t){noiseHit(a,t,'highpass',9000,.05,.03)},
+  crash(a,t){noiseHit(a,t,'highpass',5200,.14,1)},
+  whistle(a,t,up){const o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=env(a,t,.14,.03,.5);o.type='sine';
+    o.frequency.setValueAtTime(up?650:1700,t);o.frequency.exponentialRampToValueAtTime(up?1700:600,t+.45);l.frequency.value=9;lg.gain.value=25;l.connect(lg).connect(o.frequency);
+    o.connect(g);o.start(t);l.start(t);o.stop(t+.55);l.stop(t+.55)},     // 滑哨
+  boing(a,t){const o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=env(a,t,.2,.005,.4);o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(320,t+.35);
+    l.frequency.value=22;lg.gain.value=40;l.connect(lg).connect(o.frequency);o.connect(g);o.start(t);l.start(t);o.stop(t+.45);l.stop(t+.45)}
+};
 function scheduleStep(a,t,step){
-  const bar=Math.floor(step/8)%8,s=step%8,v=CH[PROG[bar][s<4?0:1]],m=v[Math.min(ARP[s],v.length-1)];
-  const hum=(Math.random()-.5)*.012;                              // 一點點人味的時間誤差
-  pluck(a,t+hum,m,s===0||s===4?.24:.15,EI*3.2,s===0||s===4?.45:.6);
-  const mel=MEL[bar][s];if(mel){let n=1;while(s+n<8&&!MEL[bar][s+n])n++;pluck(a,t+.01,mel,.3,Math.min(n*EI+.4,2),.65)}
+  const bar=Math.floor(step/8)%8,s=step%8,half=s<4?0:1,m=MEL[bar][s];
+  if(m)inst.xylo(a,t,m+12,s%2?.8:1);
+  if(s===0||s===4)inst.tuba(a,t,ROOT[bar][half]);
+  if(s===2||s===6)inst.pizz(a,t,STAB[bar][half]);
+  if(s===0||s===4)inst.kick(a,t);
+  if(bar===7&&s>=4){inst.snare(a,t,.8);inst.snare(a,t+EI/2,.6)}
+  else{if(s===2||s===6)inst.snare(a,t);inst.hat(a,t)}
+  if(step===0)inst.crash(a,t);
+  if(bar===3&&s===6)inst.whistle(a,t,true);
+  if(bar===4&&s===0)inst.boing(a,t);
+  if(bar===6&&s===6)inst.whistle(a,t,false);
 }
-function tickMusic(){const a=ac;if(!a)return;while(mNext<a.currentTime+.3){scheduleStep(a,mNext,mStep);mNext+=EI;mStep=(mStep+1)%64}}
+function tickMusic(){const a=ac;if(!a)return;while(mNext<a.currentTime+.25){scheduleStep(a,mNext,mStep);mNext+=EI;mStep=(mStep+1)%64}}
 function startMusic(){
   if(!musicOn||mTimer||document.hidden)return;const a=ctx();if(!a)return;
-  if(!mBus){mBus=a.createGain();mBus.gain.value=.55;mBus.connect(master)}
-  mNext=a.currentTime+.1;mTimer=setInterval(tickMusic,40);tickMusic()}
+  if(!mBus){mBus=a.createGain();mBus.gain.value=.45;mBus.connect(master)}
+  mNext=a.currentTime+.08;mTimer=setInterval(tickMusic,40);tickMusic()}
 function stopMusic(){clearInterval(mTimer);mTimer=null}
-function duck(sec){if(!mBus||!ac)return;const t=ac.currentTime;mBus.gain.cancelScheduledValues(t);mBus.gain.setTargetAtTime(0,t,.015);mBus.gain.setTargetAtTime(.55,t+sec,.6)}
+function duck(sec){if(!mBus||!ac)return;const t=ac.currentTime;mBus.gain.cancelScheduledValues(t);mBus.gain.setTargetAtTime(0,t,.015);mBus.gain.setTargetAtTime(.45,t+sec,.4)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(ac)startMusic()});
 
 /* ---------- best score (moves only) ---------- */
