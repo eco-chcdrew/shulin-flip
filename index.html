@@ -88,15 +88,31 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
   .bang{right:auto;bottom:auto;top:50%;left:calc(50% + 100vh*9/32 + (50vw - 100vh*9/32)/2);width:min(calc((50vw - 100vh*9/32)*.85),380px);translate:-50% -50%;rotate:-8deg}
   .bang b{font-size:min(calc((50vw - 100vh*9/32)*.26),104px)}
 }
-/* 電腦版版面：左邊標題、右邊牌桌，整個遊戲一個畫面放得下 */
+/* 電腦／投影版面：左邊標題、進度和按鈕，右邊牌桌撐滿整個畫面高度 */
+.fsbtn{display:none}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
-  main{max-width:1120px;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:56px;align-items:center;padding:24px 40px}
-  .intro{max-width:480px;justify-self:end;width:100%}
-  h1{font-size:clamp(34px,3.2vw,44px)}
-  .tag{font-size:18px}
-  .sub{font-size:17px}
-  .house{width:min(580px,calc(80vh - 130px));min-width:380px}
+  main{max-width:none;min-height:100vh;display:grid;grid-template-columns:minmax(300px,520px) auto;justify-content:center;align-content:center;
+    grid-template-areas:"intro board" "strip board" "ctrl board";grid-template-rows:auto auto 1fr;column-gap:clamp(28px,4vw,72px);row-gap:14px;padding:20px 32px}
+  .intro{grid-area:intro;align-self:end}
+  h1{font-size:clamp(32px,3vw,52px)}
+  .tag{font-size:clamp(16px,1.4vw,22px)}
+  .sub{font-size:clamp(15px,1.2vw,20px);margin-bottom:4px}
+  .house{display:contents}
+  .house::before,.house::after{display:none}
+  .strip{grid-area:strip;margin:0;gap:5px}
+  .strip span{font-size:clamp(17px,1.9vw,30px)}
+  .ctrl{grid-area:ctrl;align-self:start;margin:0;flex-wrap:wrap}
+  .fsok .fsbtn{display:block;flex-basis:100%;background:var(--teal);color:#fff}
+  .board{grid-area:board;position:relative;width:min(calc(100vh - 40px),62vw);aspect-ratio:1;gap:clamp(8px,1vh,14px);padding:clamp(12px,1.6vh,22px);
+    background:var(--card);border:2.5px solid var(--ln);border-radius:var(--r1);grid-template-rows:repeat(5,minmax(0,1fr))}
+  .board::before,.board::after{content:"";position:absolute;top:-11px;width:80px;height:22px;background:var(--tape);z-index:1}
+  .board::before{left:24px;rotate:-5deg}.board::after{right:24px;rotate:4deg}
+  .card{aspect-ratio:auto;container-type:size}
+  .face b{font-size:min(62cqh,70cqw)}
+  .face .st{width:30cqw;height:30cqw}
+  .face.bm .bi{width:24cqw;height:24cqw}
   .card:hover:not(.up):not(.ok) .back{background:#c7e8c2}
+}
 }
 .lines{position:absolute;inset:-25%;background:repeating-conic-gradient(rgb(35 35 35/.8) 0 1.3deg,transparent 1.3deg 7.5deg);
   -webkit-mask:radial-gradient(circle,transparent 34%,#000 72%);mask:radial-gradient(circle,transparent 34%,#000 72%);animation:spin 18s linear infinite}
@@ -166,6 +182,7 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
       <button class="btn main" id="again" type="button">重新洗牌</button>
       <button class="btn" id="mus" type="button" aria-pressed="true">音樂：開</button>
       <button class="btn" id="snd" type="button" aria-pressed="true">音效：開</button>
+      <button class="btn fsbtn" id="fs" type="button">全螢幕（投影用）</button>
     </div>
   </div>
 </main>
@@ -399,6 +416,9 @@ function finish(){
 }
 board.addEventListener('click',e=>{const el=e.target.closest('.card');if(el){ctx();startMusic();flip(el)}});
 document.addEventListener('pointerdown',()=>{ctx();startMusic()},{once:true});
+if(document.fullscreenEnabled)document.documentElement.classList.add('fsok');
+$('fs').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'離開全螢幕':'全螢幕（投影用）'});
 $('mus').addEventListener('click',e=>{musicOn=!musicOn;e.currentTarget.textContent='音樂：'+(musicOn?'開':'關');e.currentTarget.setAttribute('aria-pressed',musicOn);if(musicOn)startMusic();else stopMusic()});
 $('boom').addEventListener('click',()=>{if($('boom').classList.contains('on'))endBoom()});
 $('again').addEventListener('click',()=>{ctx();sfx.flip();endBoom();start()});
