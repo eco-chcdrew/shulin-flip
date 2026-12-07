@@ -83,6 +83,11 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
   #bimg{inset:auto;top:24px;height:calc(100% - 48px);width:calc(100vh*9/16);left:calc(50% - 100vh*9/32);border:5px solid #3b3b3b;border-block:0;z-index:1}
   .lines{z-index:0}
 }
+/* 寬螢幕：「碰！」放在照片右邊的空白處 */
+@media (min-aspect-ratio:5/4){
+  .bang{right:auto;bottom:auto;top:50%;left:calc(50% + 100vh*9/32 + (50vw - 100vh*9/32)/2);width:min(calc((50vw - 100vh*9/32)*.85),380px);translate:-50% -50%;rotate:-8deg}
+  .bang b{font-size:min(calc((50vw - 100vh*9/32)*.26),104px)}
+}
 /* 電腦版版面：左邊標題、右邊牌桌，整個遊戲一個畫面放得下 */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   main{max-width:1120px;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:56px;align-items:center;padding:24px 40px}
@@ -96,9 +101,9 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
 .lines{position:absolute;inset:-25%;background:repeating-conic-gradient(rgb(35 35 35/.8) 0 1.3deg,transparent 1.3deg 7.5deg);
   -webkit-mask:radial-gradient(circle,transparent 34%,#000 72%);mask:radial-gradient(circle,transparent 34%,#000 72%);animation:spin 18s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-.bang{position:absolute;z-index:2;left:50%;bottom:6vh;width:min(84vw,360px);aspect-ratio:1.25;translate:-50% 0;display:grid;place-items:center;rotate:-6deg}
+.bang{position:absolute;z-index:2;right:-5vw;bottom:1vh;width:min(56vw,280px);aspect-ratio:1.25;display:grid;place-items:center;rotate:-10deg}
 .bang svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.bang b{position:relative;font:900 clamp(66px,21vw,108px)/1 "Huninn",var(--hand);color:#fff;-webkit-text-stroke:5px #3b3b3b;paint-order:stroke fill;text-shadow:4px 5px 0 #3b3b3b}
+.bang b{position:relative;font:900 clamp(50px,15vw,96px)/1 "Huninn",var(--hand);color:#fff;-webkit-text-stroke:5px #3b3b3b;paint-order:stroke fill;text-shadow:4px 5px 0 #3b3b3b}
 .boom.on .bang{animation:bang .4s cubic-bezier(.2,1.7,.4,1)}
 .boom.p2 .bang{animation:pulse .3s ease-out}
 @keyframes bang{0%{scale:.1}60%{scale:1.2}100%{scale:1}}
