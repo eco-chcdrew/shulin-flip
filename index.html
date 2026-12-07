@@ -72,12 +72,27 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
 .face.bm{background:var(--red);border-color:var(--ln)}
 .face.bm img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;border-radius:12px 15px 13px 14px}
 .face.bm .bi{position:absolute;top:2px;left:2px;width:24px;height:24px}
-.boom{position:fixed;inset:0;display:none;z-index:6;overflow:hidden;cursor:pointer;background:#2f2f2f}
+.boom{position:fixed;inset:0;display:none;z-index:6;overflow:hidden;cursor:pointer;background:#f6c445}
 .boom.on{display:block}
 .boom.out{opacity:0;transform:scale(.94);transition:opacity .35s,transform .35s}
 .stage{position:absolute;inset:-24px}
 .boom.shk .stage{animation:shk .8s}
 #bimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;transform-origin:0 0}
+/* 電腦、平板橫放：照片整張直立放中間，兩側是漫畫集中線，不會被裁掉 */
+@media (min-aspect-ratio:3/4){
+  #bimg{inset:auto;top:24px;height:calc(100% - 48px);width:calc(100vh*9/16);left:calc(50% - 100vh*9/32);border:5px solid #3b3b3b;border-block:0;z-index:1}
+  .lines{z-index:0}
+}
+/* 電腦版版面：左邊標題、右邊牌桌，整個遊戲一個畫面放得下 */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  main{max-width:1120px;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:56px;align-items:center;padding:24px 40px}
+  .intro{max-width:480px;justify-self:end;width:100%}
+  h1{font-size:clamp(34px,3.2vw,44px)}
+  .tag{font-size:18px}
+  .sub{font-size:17px}
+  .house{width:min(580px,calc(80vh - 130px));min-width:380px}
+  .card:hover:not(.up):not(.ok) .back{background:#c7e8c2}
+}
 .lines{position:absolute;inset:-25%;background:repeating-conic-gradient(rgb(35 35 35/.8) 0 1.3deg,transparent 1.3deg 7.5deg);
   -webkit-mask:radial-gradient(circle,transparent 34%,#000 72%);mask:radial-gradient(circle,transparent 34%,#000 72%);animation:spin 18s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -115,6 +130,7 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
   <symbol id="bomb" viewBox="0 0 24 24"><g filter="url(#rough)" stroke="#3b3b3b" stroke-width="1.5"><circle cx="10.5" cy="14" r="7.5" fill="#3b3b3b"/><path d="M15.5 8.5l2.5-3" fill="none" stroke-width="2"/><path d="M19.5 3.5l1.5-1.5M20.5 5.5h2M18.5 2v-1.5" stroke="#f6c445" stroke-linecap="round"/></g><circle cx="8" cy="11.5" r="1.8" fill="#fff" opacity=".6"/></symbol>
 </svg>
 <main>
+  <div class="intro">
   <svg class="scene" viewBox="0 0 440 118" aria-hidden="true">
     <g filter="url(#rough)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
       <g class="ln" fill="none"><path d="M22 30l-8-4M30 22l-2-9M40 26l7-6M18 40h-9"/></g>
@@ -137,6 +153,7 @@ h1{font:400 clamp(27px,7.6vw,35px)/1.25 var(--hand);margin:4px 0 0;text-align:ce
   <h1 aria-label="新北市樹林垃圾焚化廠"><span style="rotate:-4deg;translate:0 0px">新</span><span style="rotate:3deg;translate:0 -3px">北</span><span style="rotate:-2deg;translate:0 1px">市</span><span style="rotate:4deg;translate:0 -2px">樹</span><span style="rotate:-3deg;translate:0 2px">林</span><span style="rotate:2deg;translate:0 -1px">垃</span><span style="rotate:-4deg;translate:0 0px">圾</span><span style="rotate:3deg;translate:0 -3px">焚</span><span style="rotate:-2deg;translate:0 2px">化</span><span style="rotate:4deg;translate:0 -1px">廠</span></h1>
   <div class="tag">翻出好運氣，翻不出就繼續努力！</div>
   <p class="sub">把一樣的字配成一對，就會開出一朵小花</p>
+  </div>
   <div class="house">
     <div class="strip" id="strip" aria-label="已配對的字"></div>
     <div class="board" id="board"></div>
@@ -343,9 +360,9 @@ function explode(el){
   setTimeout(()=>{                                        // 2.「碰」：照片突然全螢幕
     if(boomEl!==el)return;
     el.classList.remove('fuse');
-    const bm=$('boom'),img=$('bimg'),r=el.getBoundingClientRect(),W=innerWidth+48,H=innerHeight+48;
+    const bm=$('boom'),img=$('bimg'),r=el.getBoundingClientRect();
     bm.classList.remove('p2','out','shk');bm.classList.add('on');duck(2.3);
-    try{img.animate([{transform:`translate(${r.left+24}px,${r.top+24}px) scale(${r.width/W},${r.height/H})`},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}
+    try{const ir=img.getBoundingClientRect();img.animate([{transform:`translate(${r.left-ir.left}px,${r.top-ir.top}px) scale(${r.width/ir.width},${r.height/ir.height})`},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}
     void bm.offsetWidth;bm.classList.add('shk');
     petals(innerWidth/2,innerHeight/2,26,Math.max(innerWidth,innerHeight)*.45,['#3b3b3b','#f0643c','#f6c445','#fff']);
     smoke(bm);
